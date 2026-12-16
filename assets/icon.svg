@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#16a34a"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">B</text>
+  <!-- Outline the B so its alignment is independent of the SVG renderer's fonts. -->
+  <path fill="#fff" fill-rule="evenodd" d="
+    M23 20.5H32.8C37.3 20.5 40 22.7 40 26.4C40 29 38.5 30.8 36.4 31.5
+    C39.4 32 41 34.1 41 37.1C41 41.2 37.9 43.5 33 43.5H23Z
+    M26.2 23.2V30.3H32.3C35.3 30.3 36.8 29 36.8 26.7C36.8 24.4 35.3 23.2 32.4 23.2Z
+    M26.2 33V40.8H32.9C36.1 40.8 37.8 39.5 37.8 36.9C37.8 34.3 36 33 32.5 33Z"/>
 </svg>
