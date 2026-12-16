@@ -1,9 +1,32 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
 app=.build/Betterspot.app
+tag=${1-}
+if (( $# )); then
+  if [[ $# != 1 || ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo 'Usage: bash mac/build.sh [vMAJOR.MINOR.PATCH]' >&2
+    exit 1
+  fi
+  mkdir -p .build
+  stage=$(mktemp -d .build/release.XXXXXX)
+  trap 'rm -rf "$stage"' EXIT
+  app="$stage/Betterspot.app"
+fi
+
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-swiftc -O -parse-as-library -target "$(uname -m)-apple-macosx13.0" mac/*.swift -o "$app/Contents/MacOS/Betterspot"
+binary="$app/Contents/MacOS/Betterspot"
+compile() {
+  swiftc -O -parse-as-library -target "$1-apple-macosx13.0" mac/*.swift -o "$2"
+}
+if [[ -n "$tag" ]]; then
+  compile arm64 "$stage/arm64"
+  compile x86_64 "$stage/x86_64"
+  lipo -create "$stage/arm64" "$stage/x86_64" -output "$binary"
+  lipo "$binary" -verify_arch arm64 x86_64
+else
+  compile "$(uname -m)" "$binary"
+fi
 cp probe/index.html "$app/Contents/Resources/"
 swiftc -target "$(uname -m)-apple-macosx13.0" mac/tools/AppIcon.swift -o .build/app-icon
 .build/app-icon
@@ -21,4 +44,15 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
+if [[ -n "$tag" ]]; then
+  plutil -insert CFBundleShortVersionString -string "${tag#v}" "$app/Contents/Info.plist"
+  plutil -replace CFBundleVersion -string "${tag#v}" "$app/Contents/Info.plist"
+fi
 codesign --force --sign - "$app"
+if [[ -n "$tag" ]]; then
+  codesign --verify --strict --all-architectures "$app"
+  archive="Betterspot-$tag-macOS.zip"
+  ditto -c -k --keepParent "$app" "$stage/$archive"
+  mv "$stage/$archive" ".build/$archive"
+  (cd .build && shasum -a 256 "$archive" > "$archive.sha256")
+fi

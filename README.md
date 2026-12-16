@@ -127,3 +127,22 @@ For an independent browser check, quit Betterspot, run `node probe/server.mjs`,
 and open http://127.0.0.1:8765 in Safari. The browser probe accepts a Spotify
 track URI or link and requests playback permissions only. Stop it with Control-C
 before launching the Mac app.
+
+## Releases
+
+Push a version tag from an up-to-date `main` to publish a GitHub release.
+For example, to release version 1.2.3, run these commands on `main`.
+
+```sh
+git tag -a v1.2.3 -m "Betterspot 1.2.3"
+git push origin v1.2.3
+```
+
+GitHub Actions runs the tests, builds a universal app for Apple silicon and
+Intel, verifies the signature and publishes a ZIP and SHA-256 checksum.
+Downloads are ad hoc signed and lack Apple notarization, so macOS may block
+the first launch. Spotify Premium and access to the configured client ID
+are still required.
+
+To test packaging locally without publishing or replacing the development
+app, run `bash mac/build.sh v1.2.3`. The ZIP and checksum appear in `.build/`.
